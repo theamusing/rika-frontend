@@ -344,9 +344,10 @@ const App: React.FC = () => {
             </button>
             <button
               onClick={() => navigateTo('gallery')}
-              className={`nav-button ${activeTab === 'gallery' ? 'is-active' : ''}`}
+              className={`nav-button flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'gallery' ? 'is-active' : ''}`}
             >
               {isZh ? '画廊' : 'GALLERY'}
+              <span className="nav-new-badge">NEW</span>
             </button>
             <button 
               onClick={() => navigateTo('api')}

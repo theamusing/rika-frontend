@@ -536,10 +536,8 @@ input[type="range"] {
   box-shadow: inset 0 -4px 0 var(--rika-gold-dark);
 }
 
+.nav-new-badge,
 .version-new-badge {
-  position: absolute;
-  top: -8px;
-  right: 7px;
   display: inline-flex;
   padding: 3px 4px 2px;
   border: 2px solid var(--rika-ink);
@@ -549,6 +547,12 @@ input[type="range"] {
   font-family: "Press Start 2P", monospace;
   font-size: 6px;
   line-height: 1;
+}
+
+.version-new-badge {
+  position: absolute;
+  top: -8px;
+  right: 7px;
   vertical-align: 2px;
   animation: new-badge-blink 1.6s steps(2, end) infinite;
 }
