@@ -574,13 +574,14 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
                               <AnimatedSpritePreview key={selectedJob.gen_id} lang={lang}
                                 {...inputAnimation} src={selectedJob.input_images?.[0]?.url}
                                 alt={isZh ? '输入视频' : 'Input animation'} fps={12}
-                                fallbackRatio={jobFrameAspectRatio(selectedJob)} maxHeight={280}
+                                fallbackRatio={jobFrameAspectRatio(selectedJob)} maxHeight={280} fitFrame
                                 className="pixel-border border-[#5a2d9c] bg-black/40" />
                             ) : (
                               <div className="space-y-3">
                                 {selectedJob.input_images?.[0]?.url && (
                                   <AspectRatioPreview src={selectedJob.input_images[0].url}
-                                    alt={isZh ? '首帧' : 'First frame'} maxHeight={160}
+                                    alt={isZh ? '首帧' : 'First frame'} maxHeight={160} fitFrame
+                                    fallbackRatio={jobFrameAspectRatio(selectedJob)}
                                     className="pixel-border border-[#5a2d9c] bg-black/40" />
                                 )}
                                 <p className="font-sans text-sm text-white/70">{isZh

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { previewFrameStyle } from '../utils/animationDisplay.ts';
 import { PixelImage } from './PixelComponents.tsx';
 import AspectRatioPreview from './AspectRatioPreview.tsx';
 import { drawSpriteSheetFrame, getSpriteSheetLayout, SpriteSheetLayout } from '../utils/imageUtils.ts';
@@ -18,6 +19,7 @@ interface Props {
   className?: string;
   fallbackRatio?: number;
   maxHeight?: number;
+  fitFrame?: boolean;
   children?: React.ReactNode;
   play?: boolean;
   lang?: 'en' | 'zh';
@@ -25,7 +27,7 @@ interface Props {
 
 const AnimatedSpritePreview: React.FC<Props> = ({
   src, animationSrc, frameCount = 0, fps = 12, playbackOrder, columns = 4, excludedIndices = EMPTY_EXCLUDED, alt,
-  className = '', fallbackRatio = 1, maxHeight = 420, children, play = true, lang = 'en',
+  className = '', fallbackRatio = 1, maxHeight = 420, fitFrame, children, play = true, lang = 'en',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -117,12 +119,12 @@ const AnimatedSpritePreview: React.FC<Props> = ({
 
   if (!canAnimate) {
     return <AspectRatioPreview src={src} alt={alt} className={className}
-      fallbackRatio={fallbackRatio} maxHeight={maxHeight}>{children}</AspectRatioPreview>;
+      fallbackRatio={fallbackRatio} maxHeight={maxHeight} fitFrame={fitFrame}>{children}</AspectRatioPreview>;
   }
 
   return (
     <div ref={containerRef} className={`relative w-full overflow-hidden ${className}`}
-      style={{ aspectRatio: ready ? frameRatio : fallbackRatio, maxHeight }}>
+      style={previewFrameStyle(ready ? frameRatio : fallbackRatio, maxHeight, fitFrame)}>
       {src && <PixelImage src={src} alt={alt} aria-hidden={ready}
         className={`absolute inset-0 h-full w-full object-contain ${ready ? 'invisible' : ''}`}
         style={{ imageRendering: 'pixelated' }} />}
