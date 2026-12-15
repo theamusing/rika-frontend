@@ -36,7 +36,6 @@ const App: React.FC = () => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [navigationSource, setNavigationSource] = useState<{ tab: string, page?: number } | null>(null);
   const [initialParams, setInitialParams] = useState<any>(null);
-  const [generationEntryVersion, setGenerationEntryVersion] = useState<'v1' | 'v2'>('v1');
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [isPaymentSuccessOpen, setIsPaymentSuccessOpen] = useState(false);
@@ -481,14 +480,8 @@ const App: React.FC = () => {
         ) : showIntro ? (
           <LandingPage 
             lang={lang} 
-            onGetStarted={() => {
-              setGenerationEntryVersion('v1');
-              navigateTo('generate');
-            }}
-            onTryV2={() => {
-              setGenerationEntryVersion('v2');
-              navigateTo('generate');
-            }}
+            onGetStarted={() => navigateTo('generate')}
+            onTryAIEdit={() => navigateTo('player')}
             onGenerateCharacter={() => navigateTo('character')}
             onGenerateMap={() => navigateTo('map')}
             onViewGallery={() => navigateTo('gallery')}
@@ -552,7 +545,6 @@ const App: React.FC = () => {
             {activeTab === 'generate' && (
               <GenerationPage 
                 onJobCreated={(id) => { setSelectedJobId(id); setTabWithRoute('player'); }}
-                initialVersion={generationEntryVersion}
                 onGenerateImage={() => navigateTo('character')}
                 initialParams={initialParams}
                 onConsumed={() => setInitialParams(null)}
@@ -588,7 +580,15 @@ const App: React.FC = () => {
             )}
             {activeTab === 'history' && (
               <HistoryPage 
-                onJobSelected={handleJobSelected} 
+                onJobSelected={handleJobSelected}
+                onEditRetried={(id, page) => {
+                  setSelectedJobId(id);
+                  setSelectedJob(null);
+                  setDashboardNotice(null);
+                  setNavigationSource({ tab: 'history', page });
+                  setTabWithRoute('player');
+                  void fetchCredits();
+                }}
                 onRegenerate={handleRegenerate}
                 initialPage={navigationSource?.tab === 'history' ? navigationSource.page : undefined}
                 notice={dashboardNotice}

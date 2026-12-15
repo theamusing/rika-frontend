@@ -20,7 +20,7 @@ import GalleryVisibility from '../components/GalleryVisibility.tsx';
 import AIEditButton from '../components/AIEditButton.tsx';
 import AIImageEditModal, { type AIEditSource } from '../components/AIImageEditModal.tsx';
 import GenerationActivity from '../components/GenerationActivity.tsx';
-import { canAIEditImage, isSingleImageJob, isAIImageEdit, isFourDirectionCharacter, isJobGenerating, generationActivityLabel } from '../utils/jobTypes.ts';
+import { canAIEditImage, isSingleImageJob, isAIImageEdit, isFourDirectionCharacter, isJobGenerating, generationActivityLabel, animationEditError } from '../utils/jobTypes.ts';
 // @ts-ignore
 import gifshot from 'gifshot';
 
@@ -566,7 +566,7 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
             if (handledFailureJobId.current !== job.gen_id) {
               handledFailureJobId.current = job.gen_id;
               onJobFailed?.(isAIImageEdit(job) && job.job_type === 'animation'
-                ? (isZh ? '动画编辑失败，已退还 3 积分。请稍后重试。' : 'Animation editing failed. Your 3 credits have been refunded.')
+                ? animationEditError(job.error, lang)
                 : isAIImageEdit(job)
                 ? (isZh ? '图片编辑失败，积分已退还，请稍后重试。' : 'Image editing failed. Your credit has been refunded. Please try again.')
                 : (job.error || 'Animation generation failed. Your credits have been refunded.'));

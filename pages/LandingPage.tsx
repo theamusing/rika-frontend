@@ -5,7 +5,7 @@ import { MOTION_TYPES } from '../constants.ts';
 
 interface LandingPageProps {
   onGetStarted: () => void;
-  onTryV2: () => void;
+  onTryAIEdit: () => void;
   onGenerateCharacter: () => void;
   onGenerateMap?: () => void;
   onViewGallery: () => void;
@@ -32,8 +32,8 @@ const FALLBACK_IMAGE = `${GIF_BASE}1.gif`;
 
 const TRANSLATIONS = {
   en: {
-    v2Launch: "Animation V2 is live — create complex actions with longer animation sequences.",
-    v2LaunchCta: "TRY V2",
+    launch: "AI Edit is live! Customize your animations with a prompt.",
+    launchCta: "TRY IT",
     heroSub: "make your pixel art to live",
     heroDesc: "The ultimate ai animation toolkit for 2D game developers. Transform static pixel-style character into frame sequences.",
     heroFoot: "Imagination is All you need.",
@@ -92,8 +92,8 @@ const TRANSLATIONS = {
     ]
   },
   zh: {
-    v2Launch: "动画生成 V2 已上线，支持复杂动画和更长动画生成。",
-    v2LaunchCta: "体验 V2",
+    launch: "AI 编辑已经上线，自由修改动画。",
+    launchCta: "立即体验",
     heroSub: "让像素动起来",
     heroDesc: "专业级像素游戏动画工具，将静态像素角色转换为动作帧序列。",
     heroFoot: "Imagination is All you need.",
@@ -247,7 +247,7 @@ const MAP_PRESETS = [
   }
 ];
 
-const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onTryV2, onGenerateCharacter, onGenerateMap, onViewGallery, onViewDocs, lang = 'en' }) => {
+const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onTryAIEdit, onGenerateCharacter, onGenerateMap, onViewGallery, onViewDocs, lang = 'en' }) => {
   const [selectedMotion, setSelectedMotion] = useState<string>('idle');
   const [charIndex, setCharIndex] = useState(() => Math.floor(Math.random() * CHARACTER_PRESETS.length));
   const [mapIndex, setMapIndex] = useState<number>(0);
@@ -269,12 +269,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onTryV2, onGene
 
   return (
     <div className="ui-page text-white overflow-hidden">
-      <div className="v2-launch-banner-wrap px-3 sm:px-6 lg:px-24 pt-5">
-        <button type="button" className="v2-launch-banner" onClick={onTryV2}>
-          <span className="v2-launch-copy">
-            <span>{t.v2Launch}</span>
+      <div className="launch-banner-wrap px-3 sm:px-6 lg:px-24 pt-5">
+        <button type="button" className="launch-banner" onClick={onTryAIEdit}>
+          <span className="launch-copy">
+            <span>{t.launch}</span>
           </span>
-          <span className="v2-launch-arrow">{t.v2LaunchCta} ››</span>
+          <span className="launch-arrow">{t.launchCta} ››</span>
         </button>
       </div>
       {/* SECTION 1: HERO */}

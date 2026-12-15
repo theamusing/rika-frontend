@@ -45,6 +45,7 @@ export interface Job {
   created_at: string;
   updated_at?: string;
   input_images?: { url: string; key: string }[];
+  input_animation_url?: string | null;
   output_images?: { url: string; key: string; base64?: string }[];
   error?: string;
   liked?: boolean;

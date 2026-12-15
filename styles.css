@@ -598,12 +598,12 @@ input[type="range"] {
   transform: translate(-50%, 0);
 }
 
-.v2-launch-banner-wrap {
+.launch-banner-wrap {
   position: relative;
   z-index: 5;
 }
 
-.v2-launch-banner {
+.launch-banner {
   position: relative;
   display: flex;
   align-items: center;
@@ -624,22 +624,22 @@ input[type="range"] {
   transition: transform 100ms steps(2, end), filter 100ms steps(2, end);
 }
 
-.v2-launch-banner::before {
+.launch-banner::before {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(110deg, transparent 18%, rgba(247, 213, 29, 0.13) 44%, transparent 68%);
   transform: translateX(-100%);
-  animation: v2-banner-scan 4.5s steps(16, end) infinite;
+  animation: launch-banner-scan 4.5s steps(16, end) infinite;
   pointer-events: none;
 }
 
-.v2-launch-banner:hover {
+.launch-banner:hover {
   filter: brightness(1.14);
   transform: translate(-1px, -1px);
 }
 
-.v2-launch-copy {
+.launch-copy {
   position: relative;
   z-index: 1;
   display: flex;
@@ -651,43 +651,43 @@ input[type="range"] {
   letter-spacing: 0.04em;
 }
 
-.lang-zh .v2-launch-copy {
+.lang-zh .launch-copy {
   font-size: 12px;
 }
 
-.lang-zh .v2-launch-banner {
+.lang-zh .launch-banner {
   font-family: "Fusion Pixel 12px Monospaced SC", "Microsoft YaHei", monospace;
 }
 
-.v2-launch-arrow {
+.launch-arrow {
   position: absolute;
   right: 16px;
   color: var(--rika-gold);
   font-size: 8px;
   white-space: nowrap;
-  animation: v2-arrow-pulse 1.2s steps(2, end) infinite;
+  animation: launch-arrow-pulse 1.2s steps(2, end) infinite;
 }
 
-.lang-zh .v2-launch-arrow {
+.lang-zh .launch-arrow {
   font-size: 11px;
 }
 
 @media (max-width: 640px) {
-  .v2-launch-banner {
+  .launch-banner {
     padding: 10px 12px;
   }
 
-  .v2-launch-arrow {
+  .launch-arrow {
     display: none;
   }
 }
 
-@keyframes v2-banner-scan {
+@keyframes launch-banner-scan {
   0%, 62% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
 
-@keyframes v2-arrow-pulse {
+@keyframes launch-arrow-pulse {
   0%, 45% { transform: translateX(0); opacity: 0.55; }
   46%, 100% { transform: translateX(3px); opacity: 1; }
 }
@@ -815,8 +815,8 @@ input[type="range"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v2-launch-banner::before,
-  .v2-launch-arrow,
+  .launch-banner::before,
+  .launch-arrow,
   .pricing-tier--ultimate::before {
     animation: none;
   }

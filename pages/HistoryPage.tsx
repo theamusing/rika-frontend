@@ -7,7 +7,7 @@ import { PixelButton, PixelCard } from '../components/PixelComponents.tsx';
 import AspectRatioPreview from '../components/AspectRatioPreview.tsx';
 import AnimatedSpritePreview from '../components/AnimatedSpritePreview.tsx';
 import { jobFrameAspectRatio } from '../utils/animationDisplay.ts';
-import { isSingleImageJob, isAIImageEdit, isFourDirectionCharacter, isJobGenerating, generationActivityLabel } from '../utils/jobTypes.ts';
+import { isSingleImageJob, isAIImageEdit, isFourDirectionCharacter, isJobGenerating, generationActivityLabel, animationEditError } from '../utils/jobTypes.ts';
 import GenerationActivity from '../components/GenerationActivity.tsx';
 import { Heart, Trash2, AlertTriangle } from 'lucide-react';
 import { getSpriteFromCache } from '../utils/dbUtils.ts';
@@ -20,6 +20,7 @@ import ParameterPanel, { jobParameters } from '../components/ParameterPanel.tsx'
 interface HistoryPageProps {
   onJobSelected: (job: Job, page?: number) => void;
   onRegenerate: (params: any) => void;
+  onEditRetried: (id: string, page: number) => void;
   initialPage?: number;
   lang?: 'en' | 'zh';
   isLoggedIn?: boolean;
@@ -52,9 +53,18 @@ const animationPreview = (job: Job, cacheChecked: boolean, cached?: CachedPrevie
   };
 };
 
+// An edit's input is immutable. Never apply edits or exclusions from the output cache to it.
+const editInputPreview = (job: Job | null) => {
+  if (!job?.input_animation_url || job.job_type !== 'animation' || !isAIImageEdit(job)) return null;
+  try {
+    return { animationSrc: job.input_animation_url, ...animationSpec(job) };
+  } catch { return null; }
+};
+
 const HistoryPage: React.FC<HistoryPageProps> = ({ 
   onJobSelected, 
-  onRegenerate, 
+  onRegenerate,
+  onEditRetried,
   initialPage, 
   lang = 'en',
   isLoggedIn = false,
@@ -77,6 +87,9 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
   });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const retryLock = useRef(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState('');
   const [cachedSprites, setCachedSprites] = useState<Record<string, CachedPreview>>({});
   const [checkedCacheIds, setCheckedCacheIds] = useState<Set<string>>(() => new Set());
   
@@ -126,6 +139,8 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
       
       if (isMounted.current) {
         setJobs(res.jobs || []);
+        setSelectedJob(prev => prev && isJobGenerating(prev)
+          ? res.jobs?.find(job => job.gen_id === prev.gen_id) ?? prev : prev);
         setError(null);
         lastRefreshTime.current = Date.now();
       }
@@ -267,6 +282,35 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
   };
 
   const isZh = lang === 'zh';
+  const inputAnimation = editInputPreview(selectedJob);
+  const animationEdit = selectedJob?.job_type === 'animation' && isAIImageEdit(selectedJob);
+  const failedEdit = selectedJob?.status === 'failed' && isAIImageEdit(selectedJob);
+  const hasEditInput = animationEdit ? !!inputAnimation : !!selectedJob?.input_images?.[0]?.url;
+  const retryCost = animationEdit ? 3 : 1;
+
+  const retryEdit = async () => {
+    if (retryLock.current || !selectedJob || !failedEdit || !hasEditInput) return;
+    retryLock.current = true;
+    setRetrying(true);
+    setRetryError('');
+    try {
+      const result = await apiService.retryFailedEdit(selectedJob.gen_id);
+      if (isMounted.current) onEditRetried(result.gen_id, currentPage);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (isMounted.current) setRetryError(/insufficient credits/i.test(message)
+        ? (isZh ? '积分不足，请充值后重试。' : 'Insufficient credits. Please top up and try again.')
+        : /original edit input/i.test(message)
+          ? (isZh ? '无法读取原始输入，请从编辑器重新提交。' : 'Original input unavailable. Please submit from Player.')
+          : /too many requests/i.test(message)
+            ? (isZh ? '当前任务较多，请稍后重试。' : 'Too many requests. Please try again later.')
+            : (isZh ? '未能确认提交结果，请先刷新仪表盘查看是否已有新任务。' : 'Submission could not be confirmed. Refresh Dashboard to check for a new job before retrying.'));
+    } finally {
+      retryLock.current = false;
+      if (isMounted.current) setRetrying(false);
+    }
+  };
+
   const localizedNotice = (() => {
     if (!isZh || !notice) return notice;
     if (notice.startsWith('Prompt optimization')) return '提示词优化阶段失败或超时，请修改提示词或稍后重试。本次任务的积分已退还。';
@@ -398,7 +442,7 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
             }
 
             return jobs.map((job) => (
-              <PixelCard key={job.gen_id} className="group hover:bg-[#5a2d9c]/20 transition-all cursor-pointer" onClick={() => setSelectedJob(job)}>
+              <PixelCard key={job.gen_id} className="group hover:bg-[#5a2d9c]/20 transition-all cursor-pointer" onClick={() => { setRetryError(''); setSelectedJob(job); }}>
                   <AnimatedSpritePreview lang={lang} alt="Job preview" fallbackRatio={jobFrameAspectRatio(job)} maxHeight={256}
                     play={!selectedJob} {...animationPreview(job, checkedCacheIds.has(job.gen_id), cachedSprites[job.gen_id])}
                     src={isSingleFrameJob(job)
@@ -516,7 +560,8 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
                 <div className="max-h-[calc(100vh-6rem)] overflow-y-auto">
                   <div className="grid grid-cols-1 md:grid-cols-2 items-center gap-x-8 gap-y-3 mb-4">
                     <WorkDetailLabel lang={lang} className="m-0 min-h-8 flex items-center">
-                      {selectedJob.input_images?.length ? (isZh ? '输入图像' : 'Input Reference')
+                      {animationEdit ? (isZh ? '输入视频' : 'Input Animation')
+                        : selectedJob.input_images?.length ? (isZh ? '输入图像' : 'Input Reference')
                         : (isAIImageEdit(selectedJob) ? (isZh ? '编辑结果' : 'Edited Output') : (isZh ? '生成结果' : 'Generated Output'))}
                     </WorkDetailLabel>
                     {selectedJob.status === 'succeeded' &&
@@ -524,7 +569,26 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-6">
-                          {!!selectedJob.input_images?.length && <div>
+                          {animationEdit ? (
+                            inputAnimation ? (
+                              <AnimatedSpritePreview key={selectedJob.gen_id} lang={lang}
+                                {...inputAnimation} src={selectedJob.input_images?.[0]?.url}
+                                alt={isZh ? '输入视频' : 'Input animation'} fps={12}
+                                fallbackRatio={jobFrameAspectRatio(selectedJob)} maxHeight={280}
+                                className="pixel-border border-[#5a2d9c] bg-black/40" />
+                            ) : (
+                              <div className="space-y-3">
+                                {selectedJob.input_images?.[0]?.url && (
+                                  <AspectRatioPreview src={selectedJob.input_images[0].url}
+                                    alt={isZh ? '首帧' : 'First frame'} maxHeight={160}
+                                    className="pixel-border border-[#5a2d9c] bg-black/40" />
+                                )}
+                                <p className="font-sans text-sm text-white/70">{isZh
+                                  ? '此任务未保存完整输入动画。如需重新编辑，请在编辑器中打开原动画。'
+                                  : 'The full input was not saved. Open the original animation in Player to edit it again.'}</p>
+                              </div>
+                            )
+                          ) : !!selectedJob.input_images?.length && <div>
                               <div className="grid grid-cols-3 gap-2">
                                   {selectedJob.input_images?.map((img, i) => (
                                       <AspectRatioPreview key={i} src={img.url} alt={`Input ${i}`}
@@ -537,7 +601,7 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
                           </div>}
                           {selectedJob.status === 'succeeded' && selectedJob.output_images?.[0] && (
                               <div>
-                                  {!!selectedJob.input_images?.length && <WorkDetailLabel lang={lang}>
+                                  {(animationEdit || !!selectedJob.input_images?.length) && <WorkDetailLabel lang={lang}>
                                     {isAIImageEdit(selectedJob) ? (isZh ? '编辑结果' : 'Edited Output') : (isZh ? '生成结果' : 'Generated Output')}
                                   </WorkDetailLabel>}
                                   <AnimatedSpritePreview lang={lang} alt="Output" fallbackRatio={jobFrameAspectRatio(selectedJob)}
@@ -571,15 +635,27 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
                                         {isZh ? '错误信息' : 'Error Trace'}
                                       </p>
                                       <p className={`opacity-80 text-white`} style={{ fontSize: 8 }}>
-                                        {selectedJob.error}
+                                        {animationEdit ? animationEditError(selectedJob.error, lang) : selectedJob.error}
                                       </p>
                                   </div>
                               )}
                           </div>
                           <div className="flex flex-col gap-3">
-                              <PixelButton variant="primary" onClick={() => onJobSelected(selectedJob, currentPage)} disabled={selectedJob.status === 'failed'} style={{ fontSize: zhScale(10) }}>
-                                {isZh ? '预览' : 'View In Player'}
-                              </PixelButton>
+                              {failedEdit ? (
+                                hasEditInput ? <>
+                                  <PixelButton variant="primary" onClick={retryEdit} disabled={retrying} style={{ fontSize: zhScale(10) }}>
+                                    {retrying ? (isZh ? '正在提交…' : 'Submitting…') : isZh
+                                      ? `重新生成 · ${retryCost} 积分` : `Re-generate · ${retryCost} ${retryCost === 1 ? 'credit' : 'credits'}`}
+                                  </PixelButton>
+                                  {retryError && <p role="alert" className="font-sans text-sm text-red-300">{retryError}</p>}
+                                </> : !animationEdit && <p className="font-sans text-sm text-white/70">
+                                  {isZh ? '缺少原始输入，请从编辑器重新提交。' : 'Original input missing. Please submit from Player.'}
+                                </p>
+                              ) : (
+                                <PixelButton variant="primary" onClick={() => onJobSelected(selectedJob, currentPage)} disabled={selectedJob.status === 'failed'} style={{ fontSize: zhScale(10) }}>
+                                  {isZh ? '预览' : 'View In Player'}
+                                </PixelButton>
+                              )}
                               {(selectedJob.job_type === 'character' || selectedJob.job_type === 'item') && !isFourDirectionCharacter(selectedJob) && selectedJob.status === 'succeeded' && (
                                 <PixelButton 
                                   variant="primary" 
@@ -592,13 +668,14 @@ const HistoryPage: React.FC<HistoryPageProps> = ({
                               {!isAIImageEdit(selectedJob) && <PixelButton variant="secondary" onClick={() => onRegenerate(selectedJob)} style={{ fontSize: zhScale(10) }}>
                                 {isZh ? '重新生成' : 'Re-generate'}
                               </PixelButton>}
-                              <PixelButton variant="secondary" onClick={() => setSelectedJob(null)} style={{ fontSize: zhScale(10) }}>
+                              <PixelButton variant="secondary" disabled={retrying} onClick={() => setSelectedJob(null)} style={{ fontSize: zhScale(10) }}>
                                 {isZh ? '关闭' : 'Close Archive'}
                               </PixelButton>
                               
                               {(selectedJob.status === 'succeeded' || selectedJob.status === 'failed') && (
                                 <div className="flex justify-end pt-4">
                                   <button 
+                                    disabled={retrying}
                                     onClick={() => setShowDeleteConfirm(true)}
                                     className="p-2 bg-red-900/40 hover:bg-red-600 text-red-500 hover:text-white transition-all pixel-border border-red-500"
                                     title={isZh ? '删除任务' : 'Delete Job'}

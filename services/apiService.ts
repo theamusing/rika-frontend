@@ -95,7 +95,7 @@ class ApiService {
         }
 
         // A dropped response may already have charged and queued this edit.
-        if (endpoint !== 'edit-animation' && error.message === 'Failed to fetch' && retryCount < this.MAX_RETRIES) {
+        if (endpoint !== 'edit-animation' && !endpoint.endsWith('/retry-edit') && error.message === 'Failed to fetch' && retryCount < this.MAX_RETRIES) {
           await this.sleep(1000);
           this.inFlight.delete(key);
           return this.request(method, endpoint, body, retryCount + 1);
@@ -149,6 +149,10 @@ class ApiService {
 
   async editImage(image_base64: string[], params: { prompt: string; pixel_size: string; image_type: 'character' | 'item' }): Promise<{ gen_id: string }> {
     return this.request('POST', 'edit-image', { image_base64, params });
+  }
+
+  async retryFailedEdit(genId: string): Promise<{ gen_id: string }> {
+    return this.request('POST', `history/${encodeURIComponent(genId)}/retry-edit`);
   }
 
   async editAnimation(image_base64: string, prompt: string, frame_count: number, version: 1 | 2): Promise<{ gen_id: string }> {
