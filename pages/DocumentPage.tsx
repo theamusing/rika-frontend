@@ -90,12 +90,14 @@ const DocumentPage: React.FC<DocumentPageProps> = ({ lang = 'en', onOpenPricing 
               </thead>
               <tbody>
                 {[
-                  [isZh ? '动画 V1' : 'Animation V1', isZh ? '使用预设动作快速生成 8–16 帧动画。' : 'Preset-motion animation with 8–16 output frames.', '4'],
-                  [isZh ? '动画 V2' : 'Animation V2', isZh ? '支持自定义、多阶段动作和 16–32 帧动画。' : 'Custom and multi-stage motion with 16–32 output frames.', '6'],
+                  [isZh ? '动画 V1' : 'Animation V1', isZh ? '使用预设动作快速生成 8–16 帧动画。' : 'Preset-motion animation with 8–16 output frames.', '5'],
+                  [isZh ? '动画 V2' : 'Animation V2', isZh ? '支持自定义、多阶段动作和 16–32 帧动画。' : 'Custom and multi-stage motion with 16–32 output frames.', isZh ? '6（256 像素为 8）' : '6 (8 at 256 px)'],
                   [isZh ? '角色生成' : 'Character', isZh ? '根据文字和可选参考图生成像素角色。' : 'Generate a pixel character from text and an optional reference.', '1'],
                   [isZh ? '道具生成' : 'Item', isZh ? '根据文字和可选参考图生成像素道具。' : 'Generate a pixel item from text and an optional reference.', '1'],
                   [isZh ? '地图生成' : 'Map', isZh ? '根据结构图、场景描述和可选风格图生成横板地图。' : 'Generate a side-scrolling map from structure, text, and an optional style reference.', '2'],
-                  ['Player', isZh ? '播放、逐帧编辑、去背景并导出结果。' : 'Preview, edit, remove backgrounds, and export results.', isZh ? '免费' : 'Free'],
+                  [isZh ? 'AI 图片编辑' : 'AI image editing', isZh ? '根据文字指令修改一张角色或道具图。' : 'Edit a character or item using a text instruction.', '1'],
+                  [isZh ? 'AI 动画编辑' : 'AI animation editing', isZh ? '一次修改一段动画中的 2–32 个可见帧。' : 'Edit 2–32 visible frames in a single request.', '3'],
+                  ['Player', isZh ? '播放、手动修改像素、去背景并导出结果。' : 'Preview, edit pixels manually, remove backgrounds, and export results.', isZh ? '免费' : 'Free'],
                 ].map(row => (
                   <tr key={row[0]}>
                     <td className={`${tableCell} whitespace-nowrap text-white/85`}>{row[0]}</td>
@@ -160,7 +162,7 @@ const DocumentPage: React.FC<DocumentPageProps> = ({ lang = 'en', onOpenPricing 
                   [isZh ? '动作设置' : 'Motion controls', isZh ? '动作类型；攻击时可选择近战、远程或其他' : 'Motion type; melee, ranged, or other attack subtype', isZh ? '直接填写动作提示词，由系统判断动作配置' : 'Direct action prompt with automatic motion-profile selection'],
                   [isZh ? '高级设置' : 'Advanced controls', isZh ? '噪声强度和 Seed；网页默认强度为 0.6' : 'Noise strength and seed; web default is 0.6', isZh ? 'AI 扩写和 Seed；AI 扩写默认开启' : 'AI prompt expansion and seed; expansion is enabled by default'],
                   [isZh ? '画布' : 'Canvas', isZh ? '固定方向 Padding 位置' : 'Preset padding positions', isZh ? '可视化 Padding；非正方形画布在模型内部自动补齐并在输出时还原' : 'Visual padding; non-square canvases are padded internally and restored on output'],
-                  [isZh ? '积分' : 'Credits', '4', '6'],
+                  [isZh ? '积分' : 'Credits', '5', isZh ? '6（256 像素为 8）' : '6 (8 at 256 px)'],
                 ].map(row => (
                   <tr key={row[0]}>
                     <td className={`${tableCell} text-white/85 whitespace-nowrap`}>{row[0]}</td>
@@ -182,7 +184,7 @@ const DocumentPage: React.FC<DocumentPageProps> = ({ lang = 'en', onOpenPricing 
           <div className="space-y-7 text-white/65 leading-relaxed" style={{ fontSize: zhScale(10) }}>
             <div>
               <h3 className="font-medium text-white/90 mb-2" style={{ fontSize: zhScale(11) }}>{isZh ? '角色生成' : 'Character generation'}</h3>
-              <p>{isZh ? '输入角色描述，可选上传一张形象参考图。支持 64、128 和 256 像素尺寸，可设置现代动画像素或复古像素画风、体型提示与主导色。' : 'Enter a character description and optionally upload one visual reference. Available sizes are 64, 128, and 256, with anime or retro pixel style, body-type guidance, and dominant colors.'}</p>
+              <p>{isZh ? '输入角色描述，可选上传一张形象参考图。横版角色支持 64、128 和 256 像素。四方向角色可选平视或俯视，每个方向为 64 或 128 像素。结果保存在一张 2×2 PNG 中，按行依次为下、左、右、上。' : 'Describe the character and optionally add a reference. Side-view sprites support 64, 128, and 256 pixels. Four-direction sprites use level or overhead views at 64 or 128 pixels per direction. The 2×2 PNG contains down, left, right, and up in row order.'}</p>
             </div>
             <div>
               <h3 className="font-medium text-white/90 mb-2" style={{ fontSize: zhScale(11) }}>{isZh ? '道具生成' : 'Item generation'}</h3>
@@ -197,6 +199,15 @@ const DocumentPage: React.FC<DocumentPageProps> = ({ lang = 'en', onOpenPricing 
 
         <Section number="05" title={isZh ? 'Player 与编辑器' : 'PLAYER AND EDITOR'}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8" style={{ fontSize: zhScale(9) }}>
+            <div className="md:col-span-2">
+              <h3 className="font-medium text-white/90 mb-3" style={{ fontSize: zhScale(11) }}>{isZh ? 'AI 编辑' : 'AI Edit'}</h3>
+              <ol className="list-decimal pl-5 space-y-2 text-white/65 leading-relaxed">
+                <li>{isZh ? '在 Player 中打开角色、道具或动画。编辑动画前，先调整帧顺序，用时间轴上的眼睛图标隐藏不需要的帧，保留 2–32 帧。每帧的宽和高均需在 32–384 像素之间。' : 'Open a character, item, or animation in Player. For animations, arrange the frames and use the eye icons to keep 2–32 frames visible. Frame width and height must each be 32–384 pixels.'}</li>
+                <li>{isZh ? '在右侧智能工具中选择「AI 编辑」，在预览下方描述具体改动。将鼠标移到说明旁的问号上可查看提示。' : 'Choose AI Edit in the tools on the right. Describe the change below the preview. Hover over the question mark beside the instructions for tips.'}</li>
+                <li>{isZh ? '确认预览后点击「开始编辑」。图片按当前画面编辑，每次 1 积分。动画使用当前顺序的全部可见帧，包含本地修改，整段 3 积分。结果另存为新作品，原作保留。' : 'Check the preview and submit. Image edits use the current frame for 1 credit. Animation edits use all visible frames in order, including local changes, for 3 credits total. The result is saved as a new work and the original is preserved.'}</li>
+              </ol>
+              <p className="mt-3 text-white/65 leading-relaxed">{isZh ? '动画编辑适合换装、改色或增减特效。建议一次描述一项改动，例如“给角色加一条红围巾，保持原来的行走动作”。如需改变动作，请使用动画生成功能。' : 'Use animation editing for outfits, colors, or effects. Try one change at a time, such as “Add a red scarf and keep the walking motion.” To create a different movement, use animation generation.'}</p>
+            </div>
             <div>
               <h3 className="font-medium text-white/90 mb-3" style={{ fontSize: zhScale(11) }}>{isZh ? '帧与播放' : 'Frames and playback'}</h3>
               <ul className="list-disc pl-5 space-y-2 text-white/65 leading-relaxed">
@@ -240,6 +251,9 @@ const DocumentPage: React.FC<DocumentPageProps> = ({ lang = 'en', onOpenPricing 
           <div className="space-y-4 text-white/65 leading-relaxed" style={{ fontSize: zhScale(10) }}>
             <p>{isZh ? '网页生成任务可在 Dashboard 中查看、收藏、删除和重新生成。重新生成会恢复原始用户参数。' : 'Web generation jobs can be viewed, liked, deleted, and regenerated from Dashboard. Regenerate restores the original user controls.'}</p>
             <p>{isZh ? '任务失败或超时时，系统会自动返还本次生成消耗的积分。排队与生成耗时会随帧数、分辨率和计算资源状态变化。' : 'Credits are automatically refunded when a generation fails or times out. Queue and render time vary with frame count, resolution, and compute availability.'}</p>
+            <p>{isZh ? 'API 支持单图编辑（POST /edit-image）和动画编辑（POST /edit-animation）。' : 'API clients can edit individual sprites with POST /edit-image and animation sheets with POST /edit-animation.'}{' '}
+              <a href={`/${lang}/api/`} className="underline underline-offset-4 hover:text-[#f7d51d]">{isZh ? '查看 API 请求示例' : 'See API request examples'}</a>
+            </p>
             <p>{isZh ? '使用 API Key 调用时，输入与输出不长期存储。任务成功后应及时下载 output_images 中的文件。' : 'API-key requests do not store inputs or outputs permanently. Download files from output_images promptly after a job succeeds.'}</p>
           </div>
         </Section>

@@ -124,7 +124,7 @@ const apiDocs: ApiDocEntry[] = [
       },
       { name: 'ai_expand', optional: true, type: 'boolean', values: 'default: true', description: { en: 'Use the reference images and original action text to build an image-aware timed prompt and choose the motion profile. The original prompt remains the public/history value.', zh: '结合参考图与原始动作描述生成分时段提示词并自动选择动作配置；历史与公开参数仍保留原始提示词。' } },
       { name: 'seed', optional: true, type: 'integer', values: '0–2^63-1', description: { en: 'Random seed; generated server-side when omitted', zh: '随机种子；省略时由服务器生成' } },
-      { name: 'output_frames', optional: true, type: 'integer', values: 'API: 1–256, default: 24; web: 16 | 20 | 24 | 32', description: { en: 'Number of frames in the final sprite sheet. The web UI offers the four tested presets.', zh: '最终序列帧数量；网页界面提供四个经过测试的预设。' } },
+      { name: 'output_frames', optional: true, type: 'integer', values: 'API: 1–32, default: 24; web: 16 | 20 | 24 | 32', description: { en: 'Number of frames in the final sprite sheet. The web UI offers the four tested presets.', zh: '最终序列帧数量；网页界面提供四个经过测试的预设。' } },
       { name: 'color_count', optional: true, type: 'integer', values: '2–256; default: 128 for 128×128, otherwise 64', description: { en: 'Maximum postprocessing palette size', zh: '后处理调色盘的最大颜色数量' } },
       { name: 'use_mid_image', optional: true, type: 'boolean', values: 'send explicitly', description: { en: 'Whether the request includes a middle reference, immediately after the first image.', zh: '是否提供中间参考图；有则放在首帧之后。' } },
       { name: 'use_end_image', optional: true, type: 'boolean', values: 'send explicitly', description: { en: 'Whether the request includes an end reference, after any middle image. Omitting both flags keeps the legacy V2 reference order.', zh: '是否提供结尾参考图；有则放在中间帧之后。两个标志都省略时沿用旧版 V2 的参考图顺序。' } },
@@ -153,6 +153,8 @@ const apiDocs: ApiDocEntry[] = [
       { name: 'image_base64', optional: true, type: 'string[]', values: '0–1 PNG image', description: { en: 'Optional visual reference. Provide either a prompt or a reference image.', zh: '可选形象参考图；提示词和参考图至少提供一个。' } },
       { name: 'prompt', optional: true, type: 'string', description: { en: 'Character description. May be empty when a reference image is supplied.', zh: '角色描述；已提供参考图时可为空。' } },
       { name: 'pixel_size', optional: true, type: 'string', values: '64 | 128 | 256', description: { en: 'Pixel size (Default: 128)', zh: '像素尺寸 (默认: 128)' } },
+      { name: 'character_mode', optional: true, type: 'string', values: 'side_view | four_direction', description: { en: 'Defaults to side view. Four-direction mode accepts 64 or 128 px per view and returns a 2×2 PNG in down, left, right, up order.', zh: '默认横版。四方向模式每个方向支持 64 或 128 像素，返回一张 2×2 PNG，按行依次为下、左、右、上。' } },
+      { name: 'camera_view', optional: true, type: 'string', values: 'level | overhead', description: { en: 'Camera for four-direction mode. Defaults to level.', zh: '四方向模式的视角。默认平视，也可选择俯视。' } },
       { name: 'style', optional: true, type: 'string', values: 'None | Retro | Anime', description: { en: 'Character style', zh: '角色画风' } },
       { name: 'domain_color', optional: true, type: 'string | string[]', values: 'Hex colors', description: { en: 'Dominant character colors', zh: '角色主导色' } }
     ],
@@ -221,6 +223,60 @@ const apiDocs: ApiDocEntry[] = [
     ],
   },
   {
+    method: 'POST',
+    path: '/edit-image',
+    description: { en: 'Edit one character or item (1 credit)', zh: '编辑一张角色或道具图（1 积分）' },
+    request: `{
+  "image_base64": ["data:image/png;base64,..."],
+  "params": {
+    "image_type": "character",
+    "pixel_size": "128",
+    "prompt": "Change the hat to dark blue."
+  }
+}`,
+    requestParams: [
+      { name: 'image_base64', optional: false, type: 'string[]', values: '1 PNG', description: { en: 'Send an array containing one Base64 image.', zh: '传入仅含一张 Base64 图片的数组。' } },
+      { name: 'params.image_type', optional: false, type: 'string', values: 'character | item', description: { en: 'The edited result keeps this job type.', zh: '编辑结果沿用此类型。' } },
+      { name: 'params.prompt', optional: false, type: 'string', description: { en: 'Describe the change and any details to preserve.', zh: '描述需要修改和保留的内容。' } },
+      { name: 'params.pixel_size', optional: true, type: 'string', values: '32 | 64 | 128 | 256', description: { en: 'Square output size in pixels. Defaults to 128.', zh: '正方形输出图的边长，默认 128 像素。' } },
+    ],
+    response: `{
+  "gen_id": "550e8400-e29b-41d4-a716-446655440000"
+}`,
+    responseParams: [
+      { name: 'gen_id', optional: false, type: 'string', description: { en: 'Poll GET /jobs/{gen_id}. Download the edited PNG from output_images[0].url.', zh: '轮询 GET /jobs/{gen_id}，成功后从 output_images[0].url 下载编辑后的 PNG。' } },
+    ],
+  },
+  {
+    method: 'POST',
+    path: '/edit-animation',
+    description: { en: 'Edit a complete animation sprite sheet (3 credits)', zh: '编辑整张动画序列帧（3 积分）' },
+    request: `{
+  "image_base64": "data:image/png;base64,...",
+  "prompt": "Add a red scarf and keep the original motion.",
+  "frame_count": 24,
+  "version": 2
+}`,
+    requestParams: [
+      { name: 'image_base64', optional: false, type: 'string', values: 'PNG ≤ 12 MiB', description: {
+        en: 'One PNG as raw Base64 or a PNG data URL. Each frame must be 32–384 px on each axis. Use a solid or transparent background and up to 65,536 colors.',
+        zh: '单张 PNG 的 Base64 字符串或 PNG 数据 URL。每帧宽高各为 32–384 像素，使用纯色或透明背景，整图最多 65,536 色。',
+      } },
+      { name: 'prompt', optional: false, type: 'string', values: '1–2000', description: { en: 'Describe a local change in up to 2,000 characters. The editor aims to preserve motion.', zh: '用不超过 2,000 个字符描述局部修改。编辑将尽量保留原动作。' } },
+      { name: 'frame_count', optional: false, type: 'integer', values: '2–32', description: { en: 'Count actual frames in playback order. Exclude unused cells at the end.', zh: '按播放顺序计算实际帧数，末行空格不计入。' } },
+      { name: 'version', optional: false, type: 'integer', values: '1 | 2', description: {
+        en: 'Sheet layout. Use 4 columns for V1 or 6 for V2. If there are fewer frames, use one column per frame. Fill rows left to right with no gutters.',
+        zh: '序列帧布局。V1 每行 4 列，V2 每行 6 列。帧数不足一行时，列数等于帧数。从左到右逐行排列，帧间不留间隔。',
+      } },
+    ],
+    response: `{
+  "gen_id": "550e8400-e29b-41d4-a716-446655440000"
+}`,
+    responseParams: [
+      { name: 'gen_id', optional: false, type: 'string', description: { en: 'Poll GET /jobs/{gen_id}. The result is one temporary PNG with the same layout and frame dimensions at output_images[0].url.', zh: '轮询 GET /jobs/{gen_id}。成功后从 output_images[0].url 下载临时 PNG，布局和单帧尺寸与输入一致。' } },
+    ],
+  },
+  {
     method: 'GET',
     path: '/jobs/{gen_id}',
     description: { en: 'Get job status and results', zh: '获取任务状态和结果' },
@@ -231,17 +287,22 @@ const apiDocs: ApiDocEntry[] = [
   "job_type": "animation",
   "status": "succeeded",
   "animation_version": 2,
-  "processing_stage": "generating",
-  "input_params": {},
-  "output_params": {},
+  "processing_stage": null,
+  "input_params": {
+    "image_operation": "edit",
+    "prompt": "Add a red scarf and keep the original motion.",
+    "output_frames": 24,
+    "pixel_size": { "x": 128, "y": 128 }
+  },
+  "output_params": null,
   "created_at": "2026-10-10T12:00:00Z",
-  "updated_at": "2026-10-10T12:02:00Z",
+  "updated_at": null,
   "input_images": [],
   "output_images": [
     { "url": "https://cdn.rika-ai.com/...", "key": "..." }
   ],
   "persist_images": false,
-  "liked": false,
+  "liked": null,
   "error": null
 }`,
     responseParams: [
@@ -250,7 +311,7 @@ const apiDocs: ApiDocEntry[] = [
       { name: 'status', optional: false, type: 'string', values: 'queued|running|succeeded|failed', description: { en: 'Current status', zh: '当前状态' } },
       { name: 'animation_version', optional: true, type: 'number', values: '1 | 2', description: { en: 'Animation pipeline version', zh: '动画管线版本' } },
       { name: 'processing_stage', optional: true, type: 'string | null', values: 'prompt_optimization | generation_starting | generating', description: { en: 'Current or last reported V2 processing stage', zh: 'V2 当前或最后记录的处理阶段' } },
-      { name: 'input_params', optional: false, type: 'object', description: { en: 'Public user controls; internal runtime metadata is omitted', zh: '用户可见的输入参数；内部运行元数据不会返回' } },
+      { name: 'input_params', optional: false, type: 'object', description: { en: 'Edits set image_operation to edit and keep the original job type. Animation edits include output_frames and pixel_size.', zh: '编辑任务保留原作品类型，并标记 image_operation 为 edit。动画编辑还会返回 output_frames 和 pixel_size。' } },
       { name: 'output_params', optional: true, type: 'object', description: { en: 'Results metadata', zh: '结果元数据' } },
       { name: 'created_at', optional: false, type: 'string', description: { en: 'Creation timestamp', zh: '创建时间戳' } },
       { name: 'updated_at', optional: true, type: 'string', description: { en: 'Last update timestamp', zh: '最后更新时间戳' } },
@@ -456,8 +517,8 @@ X-API-Key: <YOUR_API_KEY>`}
               </p>
               <p className="text-white/70 leading-relaxed" style={{ fontSize: zhScale(10) }}>
                 {isZh
-                  ? '生成接口会立即返回 gen_id。请使用 GET /jobs/{gen_id} 轮询，直到 status 变为 succeeded 或 failed。成功后从 output_images 下载结果。'
-                  : 'Generation endpoints return a gen_id immediately. Poll GET /jobs/{gen_id} until status becomes succeeded or failed, then download successful assets from output_images.'}
+                  ? '生成和编辑请求受理后返回 gen_id。使用 GET /jobs/{gen_id} 轮询任务。状态为 succeeded 时从 output_images 下载结果，为 failed 时查看 error。'
+                  : 'Generation and editing requests return a gen_id. Poll GET /jobs/{gen_id}. On succeeded, download from output_images. On failed, check error.'}
               </p>
             </div>
 
@@ -467,8 +528,8 @@ X-API-Key: <YOUR_API_KEY>`}
               </p>
               <p className="text-white/70 leading-relaxed" style={{ fontSize: zhScale(10) }}>
                 {isZh
-                  ? 'V1 动画 5 积分；V2 动画长边 256 像素为 8 积分，其他为 6 积分；角色和道具各 1 积分；地图 2 积分。失败或超时的生成任务会自动返还积分。'
-                  : 'V1 animation: 5 credits; V2 animation: 8 for a 256 px long side, 6 otherwise; character and item: 1 each; map: 2. Failed or timed-out generation jobs are refunded automatically.'}
+                  ? '生成动画 V1 每次 5 积分，V2 长边为 256 像素时 8 积分，其他尺寸 6 积分。生成角色或道具 1 积分，生成地图 2 积分。编辑单图 1 积分，编辑整张动画序列帧 3 积分。任务失败或超时会自动退款。'
+                  : 'V1 costs 5 credits. V2 costs 8 for a 256 px long side and 6 otherwise. Characters and items cost 1 each, maps cost 2. Editing costs 1 per image or 3 per animation sheet. Failed or timed-out jobs are refunded automatically.'}
               </p>
             </div>
 
@@ -506,6 +567,13 @@ X-API-Key: <YOUR_API_KEY>`}
                     <div className="p-4 bg-black/40 border-t-2 border-white/15 space-y-4 animate-fade-in font-sans">
                       <p className="text-sm text-white/60 md:hidden">{doc.description[lang]}</p>
                       
+                      {doc.path === '/edit-animation' && (
+                        <p className="text-sm leading-relaxed text-white/80">
+                          {isZh
+                            ? '四个字段都放在请求体顶层。下例使用 24 帧 V2 动画，每帧 128×128 像素，按 6 列 4 行排成一张 768×512 PNG。请直接提交原始像素尺寸的序列帧。'
+                            : 'Send all four fields at the top level. This V2 example packs 24 frames of 128×128 pixels into a 768×512 PNG with 6 columns and 4 rows. Use the native pixel resolution.'}
+                        </p>
+                      )}
                       {doc.request && (
                         <div className="space-y-1">
                           <p className="uppercase font-mono text-white/40" style={{ fontSize: zhScale(8) }}>Request Body</p>

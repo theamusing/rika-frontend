@@ -9,7 +9,7 @@ Rika AI is an AI pixel art creation and sprite animation platform for game devel
 - Animate a user-supplied pixel-art image with one start reference, start and end references, or start, middle, and end references.
 - Use Animation V1 for fast preset actions or Animation V2 for custom, multi-stage actions with 16, 20, 24, or 32 output frames.
 - Preview, reorder, exclude, and edit frames; remove backgrounds; and export PNG sprite sheets or GIFs.
-- Integrate image and animation generation through the Rika AI API.
+- Generate and edit pixel art and animation sprite sheets through the Rika AI API.
 
 ## Official pages
 

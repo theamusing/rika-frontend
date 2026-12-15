@@ -55,7 +55,7 @@ Map creator: https://rika-ai.com/en/create/map/
 
 ## API and documentation
 
-Rika AI provides an API for programmatic image and animation generation. API-key requests do not retain input and output files as long-term dashboard records, so clients should download successful results promptly.
+Rika AI supports programmatic image and animation generation and editing. POST /v1/api/edit-image edits one character or item. POST /v1/api/edit-animation edits one PNG sprite sheet. Poll GET /v1/api/jobs/{gen_id} with X-API-Key. API-key requests do not retain input and output files as long-term dashboard records, so clients should download successful results promptly.
 
 Documentation: https://rika-ai.com/en/docs/
 Chinese documentation: https://rika-ai.com/zh/docs/
@@ -66,7 +66,7 @@ API documentation: https://rika-ai.com/en/api/
 - Generated results may be used in games and commercial projects subject to the Rika AI Terms of Use.
 - Generation quality depends on the clarity of the input sprite, action complexity, reference poses, frame count, and prompt.
 - A useful motion prompt describes the subject, view, action order, body mechanics, and important prop movement. Effects should be requested only when they are intentionally part of the action.
-- Editing and exporting an existing generation in Player do not consume additional generation credits.
+- Manual editing and export in Player are free. AI Edit creates a new work for 1 credit per character or item image, or 3 credits for 2–32 visible animation frames.
 
 ## Preferred naming
 

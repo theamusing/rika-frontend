@@ -73,7 +73,8 @@ class ApiService {
           let errorDetail = `Error ${response.status}`;
           try {
             const data = await response.json();
-            errorDetail = data.detail || data.message || errorDetail;
+            if (typeof data.detail === 'string') errorDetail = data.detail;
+            else if (typeof data.message === 'string') errorDetail = data.message;
           } catch (e) {}
 
           const isClockSkewError = errorDetail.toLowerCase().includes('not yet valid') || errorDetail.toLowerCase().includes('iat');
@@ -93,7 +94,8 @@ class ApiService {
           console.error(`CORS or Network Error detected for ${url}.`);
         }
 
-        if (error.message === 'Failed to fetch' && retryCount < this.MAX_RETRIES) {
+        // A dropped response may already have charged and queued this edit.
+        if (endpoint !== 'edit-animation' && error.message === 'Failed to fetch' && retryCount < this.MAX_RETRIES) {
           await this.sleep(1000);
           this.inFlight.delete(key);
           return this.request(method, endpoint, body, retryCount + 1);
@@ -147,6 +149,10 @@ class ApiService {
 
   async editImage(image_base64: string[], params: { prompt: string; pixel_size: string; image_type: 'character' | 'item' }): Promise<{ gen_id: string }> {
     return this.request('POST', 'edit-image', { image_base64, params });
+  }
+
+  async editAnimation(image_base64: string, prompt: string, frame_count: number, version: 1 | 2): Promise<{ gen_id: string }> {
+    return this.request('POST', 'edit-animation', { image_base64, prompt, frame_count, version });
   }
 
   async generateMap(image_base64: string[] | null, params: any) {

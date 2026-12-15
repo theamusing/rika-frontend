@@ -962,3 +962,36 @@ input[type="range"] {
     transition-duration: 1ms !important;
   }
 }
+
+
+/* Stepped glints stay at the edges of the yellow action button. */
+.ai-edit-trigger {
+  isolation: isolate;
+  background-image: linear-gradient(to bottom, #fff4a866 0 3px, transparent 3px calc(100% - 4px), #df85004d calc(100% - 4px));
+}
+.ai-edit-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, #000 0%, #000 15%, transparent 32%, transparent 68%, #000 85%, #000 100%);
+}
+.ai-edit-dust::before, .ai-edit-dust::after {
+  content: "";
+  position: absolute;
+  left: -80px;
+  right: 0;
+  height: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%23fffbd3' d='M8 4h2v2h2v2h-2v2H8V8H6V6h2zM40 20h4v4h-4zM67 10h3v3h-3z'/%3E%3Cpath fill='%23cc7600' d='M22 24h3v3h-3zM54 6h2v2h-2z'/%3E%3C/svg%3E") repeat-x center;
+}
+.ai-edit-dust::after {
+  opacity: .55;
+  top: 3px;
+  background-position: 13px 60%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-edit-trigger:enabled .ai-edit-dust::before { animation: ai-drift 3.6s steps(40) infinite; }
+  .ai-edit-trigger:enabled .ai-edit-dust::after { animation: ai-drift 5.8s steps(40) -2s infinite; }
+}
+@keyframes ai-drift {
+  to { transform: translateX(80px); }
+}

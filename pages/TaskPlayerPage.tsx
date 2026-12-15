@@ -17,7 +17,8 @@ import { lassoSelection, PixelPoint, rectangleSelection, selectionOutlinePath } 
 import { Heart, ArrowLeft, Move, Pipette, HelpCircle, SquareDashedMousePointer, Lasso, PaintBucket, Eye, EyeOff } from 'lucide-react';
 import ColorPickerPopover from '../components/ColorPickerPopover.tsx';
 import GalleryVisibility from '../components/GalleryVisibility.tsx';
-import AIImageEditModal from '../components/AIImageEditModal.tsx';
+import AIEditButton from '../components/AIEditButton.tsx';
+import AIImageEditModal, { type AIEditSource } from '../components/AIImageEditModal.tsx';
 import GenerationActivity from '../components/GenerationActivity.tsx';
 import { canAIEditImage, isSingleImageJob, isAIImageEdit, isFourDirectionCharacter, isJobGenerating, generationActivityLabel } from '../utils/jobTypes.ts';
 // @ts-ignore
@@ -78,7 +79,7 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
   const [isExporting4x, setIsExporting4x] = useState(false);
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [aiEditSource, setAIEditSource] = useState<string | null>(null);
+  const [aiEditSource, setAIEditSource] = useState<AIEditSource | null>(null);
   const [customFile, setCustomFile] = useState<File | null>(null);
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
   const [customRows, setCustomRows] = useState(1);
@@ -145,6 +146,8 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
   const isEditorBlocked = isJobRunning || (!!selectedJobId && !isCustomMode && loadedJobId !== selectedJobId);
   const processingLabel = currentJob ? generationActivityLabel(currentJob, lang) : '';
   const isSingleFrame = isSingleImageJob(currentJob);
+  const canEditAnimation = isCustomMode ? frames.length > 1
+    : currentJob?.status === 'succeeded' && currentJob.job_type === 'animation';
   const dimensions = currentJob?.job_type === 'map' && frames.length > 0 ? frameDimensions
     : fitImageDimensions(frameDimensions, Math.min(512, viewportDimensions.width), Math.min(512, viewportDimensions.height));
   const thumbnailDimensions = fitImageDimensions(frameDimensions, 80, 80);
@@ -562,7 +565,9 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
           if (newlySubmitted && job.status === 'failed' && (isAIImageEdit(job) || Number(job.animation_version ?? job.input_params?.animation_version) === 2)) {
             if (handledFailureJobId.current !== job.gen_id) {
               handledFailureJobId.current = job.gen_id;
-              onJobFailed?.(isAIImageEdit(job)
+              onJobFailed?.(isAIImageEdit(job) && job.job_type === 'animation'
+                ? (isZh ? '动画编辑失败，已退还 3 积分。请稍后重试。' : 'Animation editing failed. Your 3 credits have been refunded.')
+                : isAIImageEdit(job)
                 ? (isZh ? '图片编辑失败，积分已退还，请稍后重试。' : 'Image editing failed. Your credit has been refunded. Please try again.')
                 : (job.error || 'Animation generation failed. Your credits have been refunded.'));
             }
@@ -1070,24 +1075,43 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
     pushToHistory(newFrames);
   };
 
-  const handleAIEdit = async (prompt: string) => {
-    if (!currentJob || (currentJob.job_type !== 'character' && currentJob.job_type !== 'item') || !canAIEditImage(currentJob) || !aiEditSource || isEditorBlocked || loading || isCustomMode) return;
-    // Submit the image captured when opening the dialog, including local pixel edits.
-    const image = await decodeImage(aiEditSource);
-    const size = image.naturalWidth;
-    if (size !== image.naturalHeight || ![32, 64, 128, 256].includes(size)) {
-      throw new Error('Unsupported edit image dimensions');
+  const openAIEdit = () => {
+    if (!isLoggedIn) { onLoginRequest?.(); return; }
+    setIsPlaying(false);
+    if (canEditAnimation) {
+      setAIEditSource({
+        kind: 'animation', frames: frames.filter(frame => !frame.isExcluded).map(frame => frame.url), fps,
+        version: isCustomMode || Number(currentJob?.animation_version ?? currentJob?.input_params?.animation_version) === 2 ? 2 : 1,
+      });
+    } else if (currentJob?.job_type === 'character' || currentJob?.job_type === 'item') {
+      setAIEditSource({ kind: 'image', image: frames[currentFrameIndex].url, imageType: currentJob.job_type });
     }
-    if (hasUnsavedEdits) await handleSaveToCache();
-    const input = document.createElement('canvas');
-    input.width = 512; input.height = 512;
-    const context = input.getContext('2d');
-    if (!context) throw new Error('Edit image canvas unavailable');
-    context.imageSmoothingEnabled = false;
-    context.drawImage(image, 0, 0, 512, 512);
-    const result = await apiService.editImage([input.toDataURL('image/png')], {
-      prompt, pixel_size: String(size), image_type: currentJob.job_type,
-    });
+  };
+
+  const handleAIEdit = async (prompt: string) => {
+    if (!aiEditSource || isEditorBlocked || loading) return;
+    if (hasUnsavedEdits && !isCustomMode) await handleSaveToCache();
+    let result: { gen_id: string };
+    if (aiEditSource.kind === 'animation') {
+      const { frames: visible, version } = aiEditSource;
+      const sheet = await reconstructSpriteSheet(visible, version === 2 ? 6 : 4);
+      result = await apiService.editAnimation(sheet, prompt, visible.length, version);
+    } else {
+      const image = await decodeImage(aiEditSource.image);
+      const size = image.naturalWidth;
+      if (size !== image.naturalHeight || ![32, 64, 128, 256].includes(size)) {
+        throw new Error('Unsupported edit image dimensions');
+      }
+      const input = document.createElement('canvas');
+      input.width = 512; input.height = 512;
+      const context = input.getContext('2d');
+      if (!context) throw new Error('Edit image canvas unavailable');
+      context.imageSmoothingEnabled = false;
+      context.drawImage(image, 0, 0, 512, 512);
+      result = await apiService.editImage([input.toDataURL('image/png')], {
+        prompt, pixel_size: String(size), image_type: aiEditSource.imageType,
+      });
+    }
     setAIEditSource(null);
     onCreditsChanged?.();
     onJobSelected(result.gen_id);
@@ -1369,7 +1393,7 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
 
   return (
     <div className="ui-page flex flex-col gap-6 w-full overflow-hidden text-white select-none">
-      {aiEditSource && <AIImageEditModal image={aiEditSource} lang={lang}
+      {aiEditSource && <AIImageEditModal source={aiEditSource} lang={lang}
         onClose={() => setAIEditSource(null)} onSubmit={handleAIEdit} />}
       <PixelModal
         isOpen={showUploadModal}
@@ -1793,16 +1817,9 @@ const TaskPlayerPage: React.FC<TaskPlayerPageProps> = ({
                    </div>
                  </div>
 
-                 {canAIEditImage(currentJob) && !isCustomMode && (
-                   <PixelButton variant="primary" className="w-full"
-                     disabled={loading || isEditorBlocked || !frames[currentFrameIndex]}
-                     onClick={() => {
-                       if (!isLoggedIn) { onLoginRequest?.(); return; }
-                       setIsPlaying(false);
-                       setAIEditSource(frames[currentFrameIndex].url);
-                     }} style={{ fontSize: zhScale(9) }}>
-                     {isZh ? 'AI 编辑' : 'AI EDIT'}
-                   </PixelButton>
+                 {(canEditAnimation || canAIEditImage(currentJob)) && (
+                   <AIEditButton lang={lang}
+                     disabled={loading || isEditorBlocked || !frames[currentFrameIndex]} onClick={openAIEdit} />
                  )}
 
                  <PixelButton variant="secondary" className="w-full" onClick={restoreFrames} style={{ fontSize: zhScale(9) }}>

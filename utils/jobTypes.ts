@@ -5,6 +5,9 @@ export const isJobGenerating = (job: Job | null | undefined): boolean =>
 
 export const generationActivityLabel = (job: Job, lang: 'en' | 'zh'): string => {
   const isZh = lang === 'zh';
+  if (job.job_type === 'animation' && job.input_params?.image_operation === 'edit') {
+    return isZh ? '正在编辑动画' : 'Editing animation';
+  }
   switch (job.processing_stage) {
     case 'prompt_optimization': return isZh ? '正在优化提示词' : 'Optimizing prompt';
     case 'generation_starting': return isZh ? '正在启动生成' : 'Starting generation';
